@@ -163,6 +163,17 @@ const Jogo = (() => {
     Som.tocar('pouso');
   }
 
+  // Caiu em cima do inseto: ele estoura achatado no chão e Eddy quica de leve, sem perder velocidade.
+  const QUIQUE = 36;
+  function esmagar(p) {
+    p.morto = j.relogio; Som.tocar('esmaga');
+    // o quique é o topo da mesma parábola do salto: mesma gravidade, só que mais baixo
+    j.tSalto = CFG.SALTO_TEMPO / 2 * (1 - Math.sqrt(QUIQUE / CFG.SALTO_ALTURA)); j.y0 = j.y - arcoSalto(j.tSalto);
+    mudarPose(0.08);
+    const cores = p.variante % 2 ? ['#e4572e', '#ffb04a', '#7d1f14'] : ['#a6e04a', '#5fa52c', '#e8ff9a'];
+    for (let i = 0; i < 20; i++) { const a = Math.PI * Math.random(), s = 70 + Math.random() * 190;
+      particulas.push({ x: p.x + (Math.random() - 0.5) * 30, y: p.nivel + 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 2 + Math.random() * 3.6, t: 0, vida: 0.35 + Math.random() * 0.35, cor: cores[i % 3], g: 720, cresce: -2 }); }
+  }
   function terminar(tipo, perigo) {
     const p = j.pista, x = j.dist;
     j.estado = 'fim'; j.tEstado = 0;
@@ -213,7 +224,8 @@ const Jogo = (() => {
       }
       fecharMetros();
       const bateu = p.colisao(j.dist, j.y);
-      if (bateu) return terminar('batida', bateu);
+      if (bateu && j.noAr && j.tSalto > CFG.SALTO_TEMPO / 2 && p.pisou(bateu, j.y)) esmagar(bateu);
+      else if (bateu) return terminar('batida', bateu);
     } else if (j.estado === 'fim') {
       const f = j.fim, t = j.tEstado;
       if (f.tipo === 'batida' && !f.caiu && t > 0.48) { f.caiu = true; poeira(f.x1, f.y1, 14, 1.4); Som.tocar('pouso'); }

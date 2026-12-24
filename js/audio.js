@@ -181,6 +181,11 @@ function criarMotorSom(ctx) {
       tom(t, 0.2, 'triangle', 270, 640, 0.34, fx, 0.01); tom(t + 0.02, 0.18, 'sine', 410, 960, 0.16, fx, 0.01);
       chiado(t, 0.16, 'bandpass', 700, 0.8, 0.32, fx, 0.01, 2600);
     },
+    esmaga(t) { // "ploc": queda rápida, estalo e um saltinho agudo
+      tom(t, 0.075, 'square', 620, 130, 0.17, fx, 0.002); tom(t, 0.08, 'sine', 460, 95, 0.5, fx, 0.002);
+      chiado(t, 0.045, 'bandpass', 2300, 0.8, 0.3, fx, 0.001, 900);
+      tom(t + 0.065, 0.1, 'triangle', 240, 760, 0.3, fx, 0.004); tom(t + 0.065, 0.09, 'sine', 480, 1500, 0.09, fx, 0.004);
+    },
     pouso(t) {
       tom(t, 0.13, 'sine', 135, 52, 0.6, fx); chiado(t, 0.17, 'lowpass', 1500, 0.6, 0.55, fx, 0.004, 380);
     },

@@ -17,6 +17,7 @@ const CFG = Object.freeze({
   PLANO: 125,             // trecho plano de cada lado do centro de um perigo
   LARGADA: 1150,          // pista livre no começo
   MEIA_LARGURA: 17,       // metade da caixa de colisão de Eddy
+  INSETO_PASSO: 0.18,     // quanto o inseto anda para cada unidade que Eddy corre
   PASSO: 1 / 120          // passo fixo da simulação
 });
 
@@ -48,7 +49,8 @@ const OBSTACULOS = Object.freeze({
   tronco:   { w: 98, h: 44, redondo: true },
   caixa:    { w: 62, h: 60 },
   caixas:   { w: 104, h: 50 },
-  pedra:    { w: 92, h: 52, redondo: true }
+  pedra:    { w: 92, h: 52, redondo: true },
+  inseto:   { w: 64, h: 40, redondo: true }     // anda, e morre se Eddy cair em cima
 });
 
 class Pista {
@@ -67,8 +69,8 @@ class Pista {
     const r = this.sorteio;
     for (;;) {
       const v = r();
-      const tipo = v < 0.30 ? 'buraco' : v < 0.48 ? 'barreira' : v < 0.65 ? 'tronco'
-        : v < 0.76 ? 'caixa' : v < 0.84 ? 'caixas' : 'pedra';
+      const tipo = v < 0.28 ? 'buraco' : v < 0.43 ? 'barreira' : v < 0.57 ? 'tronco'
+        : v < 0.67 ? 'caixa' : v < 0.74 ? 'caixas' : v < 0.86 ? 'pedra' : 'inseto';
       const [a, b] = this.historico;
       if (tipo === a && (tipo !== 'buraco' || tipo === b)) continue; // evita monotonia
       this.historico = [tipo, a];
@@ -101,6 +103,7 @@ class Pista {
       p.w = OBSTACULOS[tipo].w;
       p.h = OBSTACULOS[tipo].h;
     }
+    if (tipo === 'inseto') p.base = x;
     p.x0 = x - p.w / 2;
     p.x1 = x + p.w / 2;
     this.perigos.push(p);
@@ -135,12 +138,26 @@ class Pista {
     return null;
   }
 
+  /* Insetos andam ao encontro de Eddy. A posição depende só da distância d corrida: chegam ao
+     ponto sorteado (base) junto com ele, o que preserva o espaço livre entre os perigos. */
+  mover(d) {
+    for (const p of this.perigos) {
+      if (p.tipo !== 'inseto' || p.morto !== undefined) continue;
+      p.x = p.base + limitar((p.base - d) * CFG.INSETO_PASSO, -60, 200);
+      p.x0 = p.x - p.w / 2; p.x1 = p.x + p.w / 2; p.nivel = this.altura(p.x);
+    }
+  }
+
+  /* Pés na altura y, vindo de cima: pisou no inseto ou bateu de frente? */
+  pisou(p, y) { return p.tipo === 'inseto' && y >= p.nivel + p.h * 0.4; }
+
   /* Obstáculo tocado por Eddy com o centro em x e os pés na altura y. */
   colisao(x, y) {
     const m = CFG.MEIA_LARGURA;
+    this.mover(x);
     for (const p of this.perigos) {
       if (p.x0 > x + m) break;
-      if (p.tipo === 'buraco') continue;
+      if (p.tipo === 'buraco' || p.morto !== undefined) continue;
       const meia = p.w / 2 - 6;
       const a = x - m - p.x, b = x + m - p.x;
       if (b < -meia || a > meia) continue;
