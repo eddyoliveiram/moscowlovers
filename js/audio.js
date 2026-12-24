@@ -186,6 +186,9 @@ function criarMotorSom(ctx) {
       chiado(t, 0.045, 'bandpass', 2300, 0.8, 0.3, fx, 0.001, 900);
       tom(t + 0.065, 0.1, 'triangle', 240, 760, 0.3, fx, 0.004); tom(t + 0.065, 0.09, 'sine', 480, 1500, 0.09, fx, 0.004);
     },
+    mortal(t) { // sopro girando e uma subidinha
+      chiado(t, 0.42, 'bandpass', 500, 1.1, 0.42, fx, 0.05, 3000); tom(t, 0.24, 'triangle', 430, 1020, 0.28, fx, 0.01); tom(t + 0.1, 0.24, 'sine', 640, 1520, 0.12, fx, 0.02);
+    },
     pouso(t) {
       tom(t, 0.13, 'sine', 135, 52, 0.6, fx); chiado(t, 0.17, 'lowpass', 1500, 0.6, 0.55, fx, 0.004, 380);
     },

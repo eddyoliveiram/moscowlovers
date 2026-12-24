@@ -7,6 +7,8 @@ const CFG = Object.freeze({
   UN_POR_M: 50,           // unidades por metro
   SALTO_ALTURA: 160,
   SALTO_TEMPO: 0.8,
+  MORTAL_ALTURA: 90,      // quanto o segundo salto sobe a partir de onde Eddy está
+  MORTAL_GIRO: 0.52,      // duração da volta completa, em segundos
   DIST_MIN: 455,          // entre centros de perigos
   DIST_MAX: 610,
   BURACO_MIN: 100,

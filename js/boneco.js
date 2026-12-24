@@ -161,6 +161,14 @@ const Boneco = (() => {
     return p;
   }
 
+  // Mortal carpado: pernas esticadas, tronco dobrado sobre elas e mãos nos pés, dando uma volta para a frente.
+  const CARPADO = pose({ hx: -28, hy: -66, inc: 0.52, cab: -0.12, nx: 42, ny: -60, na: 0.12, fx: 36, fy: -72, fa: 0, nS: 0.72, nE: 0.1, fS: 1.0, fE: 0.1 });
+  function poseMortal(base, u) {
+    const p = misturarPose(base, CARPADO, suavizar(u / 0.2) * (1 - suavizar((u - 0.72) / 0.28)));
+    p.giro = Math.PI * 2 * misturar(u, suavizar(u), 0.6);
+    return p;
+  }
+
   /* ---------- Ferramentas de desenho ---------- */
   function curva(pts, fechada = true, tensao = 0.16) {
     const c = new Path2D(), n = pts.length;
@@ -378,7 +386,7 @@ const Boneco = (() => {
       c.restore();
     }
 
-    return { K, PASSADA, APOIO, poseCorrida, poseSalto, poseBatida, poseQueda, poseFundo, poseGuarda, poseVitoria, misturarPose, peCorrida, posCabeca, desenhar, retrato };
+    return { K, PASSADA, APOIO, poseCorrida, poseSalto, poseMortal, poseBatida, poseQueda, poseFundo, poseGuarda, poseVitoria, misturarPose, peCorrida, posCabeca, desenhar, retrato };
   }
 
   return { criar, curva, traco, cheio, membro, olhosTontos, olhosDor, olhosCilios, bocaExpressiva };

@@ -18,7 +18,8 @@ const Jogo = (() => {
   const j = {
     estado: 'selecao',      // selecao | escolhido | espera | entrada | correndo | fim
     pista: null, dist: 0, y: 0, noAr: false, tSalto: 0, y0: 0,
-    tEstado: 0, distFase: 0, ultimoPasso: 0, metros: 0, fim: null, tPouso: 9, relogio: 0, cortina: 0, tremor: 0
+    tEstado: 0, distFase: 0, ultimoPasso: 0, metros: 0, fim: null, tPouso: 9, relogio: 0, cortina: 0, tremor: 0,
+    mortal: false, tMortal: 9      // segundo salto já usado neste voo e tempo desde que começou
   };
   let atual = 0, boneco = PERSONAGENS[0].boneco;    // casa sob o cursor e personagem em jogo
   let clima = Clima.em(0), ultimoTrovao = -1;
@@ -116,7 +117,7 @@ const Jogo = (() => {
     j.estado = 'espera'; j.tEstado = 0; j.cortina = 1;
     if (el.selecao.contains(document.activeElement)) document.activeElement.blur();
     el.selecao.hidden = true;
-    el.dica.textContent = toque() ? 'Toque para começar' : 'Clique ou aperte Espaço para começar'; el.dica.hidden = false;
+    el.dica.textContent = toque() ? 'Toque para começar · toque de novo no ar: mortal!' : 'Clique ou Espaço para começar · de novo no ar: mortal!'; el.dica.hidden = false;
   }
 
   function desenharLutador() {
@@ -145,16 +146,27 @@ const Jogo = (() => {
     if (reinicio) Clima.sortear();      // a primeira corrida mantém a paisagem vista na seleção
     novaPista();
     Object.assign(j, { estado: 'entrada', dist: 0, y: 0, noAr: true, tSalto: 0, y0: 0, tEstado: 0, distFase: 0, ultimoPasso: 0,
-      metros: 0, fim: null, tPouso: 9, cortina: reinicio ? 1 : 0, tremor: 0 });
+      metros: 0, fim: null, tPouso: 9, cortina: reinicio ? 1 : 0, tremor: 0, mortal: false, tMortal: 9 });
     particulas = []; festa = []; guaras = null; transicao = null; poseAtual = null;
     el.dica.hidden = true; el.fim.hidden = true; el.trocar.hidden = true; el.placar.hidden = false;
     escreverPlacar(); el.placar.className = '';
     Som.clima(false); Som.tocar('pulo');
   }
 
+  // Impulso no ar: um trecho da mesma parábola do salto, então a gravidade não muda.
+  function impulso(altura) { j.tSalto = CFG.SALTO_TEMPO / 2 * (1 - Math.sqrt(altura / CFG.SALTO_ALTURA)); j.y0 = j.y - arcoSalto(j.tSalto); }
+
+  // Segundo salto, uma vez por voo: mortal carpado.
+  function mortal() {
+    if (j.mortal) return;
+    j.mortal = true; j.tMortal = 0; impulso(CFG.MORTAL_ALTURA); mudarPose(0.05);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2;
+      particulas.push({ x: j.dist + Math.cos(a) * 16, y: j.y + 8 + Math.sin(a) * 5, vx: Math.cos(a) * 130 + 60, vy: Math.sin(a) * 42 - 40, r: 3.4, t: 0, vida: 0.34, cor: i % 3 ? '#fffdf2' : '#ffe08a', g: 40, cresce: 5 }); }
+    Som.tocar('mortal');
+  }
   function pular() {
-    if (j.noAr) return;
-    j.noAr = true; j.tSalto = 0; j.y0 = j.pista.altura(j.dist); j.y = j.y0;
+    if (j.noAr) return mortal();
+    j.noAr = true; j.mortal = false; j.tSalto = 0; j.y0 = j.pista.altura(j.dist); j.y = j.y0;
     mudarPose(0.1); poeira(j.dist - 10, j.y, 7, 1);
     Som.tocar('pulo');
   }
@@ -167,10 +179,11 @@ const Jogo = (() => {
 
   // Caiu em cima do inseto: ele estoura achatado no chão e Eddy quica de leve, sem perder velocidade.
   const QUIQUE = 36;
+  const girando = () => j.mortal && j.tMortal < CFG.MORTAL_GIRO;
   function esmagar(p) {
     p.morto = j.relogio; Som.tocar('esmaga');
     // o quique é o topo da mesma parábola do salto: mesma gravidade, só que mais baixo
-    j.tSalto = CFG.SALTO_TEMPO / 2 * (1 - Math.sqrt(QUIQUE / CFG.SALTO_ALTURA)); j.y0 = j.y - arcoSalto(j.tSalto);
+    impulso(QUIQUE); if (!girando()) j.mortal = false;       // pisar no inseto devolve o mortal
     mudarPose(0.08);
     const cores = p.variante % 2 ? ['#e4572e', '#ffb04a', '#7d1f14'] : ['#a6e04a', '#5fa52c', '#e8ff9a'];
     for (let i = 0; i < 20; i++) { const a = Math.PI * Math.random(), s = 70 + Math.random() * 190;
@@ -191,7 +204,8 @@ const Jogo = (() => {
       j.fim = { tipo, x0: x, x1: alvo, y0: j.y, y1: perigo.nivel - CFG.BURACO_FUNDO, vy: Math.min(0, vy), perigo, caiu: false, tCaiu: 0 };
       Som.tocar('queda');
     }
-    j.noAr = false;
+    if (girando()) { const g = boneco.poseMortal(boneco.poseSalto(0.5), j.tMortal / CFG.MORTAL_GIRO).giro; j.fim.giro = g > Math.PI ? g - Math.PI * 2 : g; }
+    j.noAr = false; j.mortal = false;
     mudarPose(0.06);
     el.fimTexto.textContent = `Fim de corrida · ${numero.format(j.metros)} m`;
     const id = PERSONAGENS[atual].id, tinha = Ranking.de(id) > 0, outros = Math.max(0, ...Ranking.tabela().filter(p => p.id !== id).map(p => p.metros));
@@ -203,7 +217,7 @@ const Jogo = (() => {
 
   // Um passo fixo de simulação.
   function passo(dt) {
-    j.tEstado += dt; j.tPouso += dt;
+    j.tEstado += dt; j.tPouso += dt; j.tMortal += dt;
     if (j.estado === 'escolhido') { if (j.tEstado > 1.15) irParaPista(); }
     else if (j.estado === 'entrada') {
       j.tSalto += dt; j.y = Math.max(0, arcoSalto(j.tSalto));
@@ -292,7 +306,9 @@ const Jogo = (() => {
         if (f.frente) p.giro += Math.PI * 2 * suavizar(j.tEstado / 0.48); }
       else if (f.caiu) { p = boneco.poseFundo(j.tEstado - f.tCaiu); rosto = j.tEstado - f.tCaiu < 0.25 ? 'dor' : 'tonto'; }
       else { p = boneco.poseQueda(j.tEstado); rosto = 'susto'; }
-    } else if (j.noAr) p = boneco.poseSalto(j.tSalto / CFG.SALTO_TEMPO);
+      // interrompeu um mortal: termina de desvirar em vez de saltar de um ângulo para outro
+      if (f.giro) p.giro += f.giro * (1 - suavizar(j.tEstado / 0.28));
+    } else if (j.noAr) { p = boneco.poseSalto(limitar(j.tSalto / CFG.SALTO_TEMPO, 0, 1)); if (girando()) p = boneco.poseMortal(p, j.tMortal / CFG.MORTAL_GIRO); }
     else {
       const base = j.pista.altura(d);
       p = boneco.poseCorrida((d - j.distFase) / boneco.PASSADA, x => (base - j.pista.altura(d + x * boneco.K)) / boneco.K);
