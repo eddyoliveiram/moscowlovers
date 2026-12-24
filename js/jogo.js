@@ -32,8 +32,9 @@ const Jogo = (() => {
 
   /* ---------- Seleção de personagem ---------- */
   // Um recorde por personagem, do que foi mais longe ao que foi menos.
+  // Com id (fim da corrida), mostra só os três primeiros e quem acabou de correr.
   function escreverRanking(lista, id, novo) {
-    lista.replaceChildren(...Ranking.tabela().map(p => {
+    lista.replaceChildren(...Ranking.tabela().filter((p, i) => !id || p.id === id || (i < 3 && p.pos)).map(p => {
       const li = document.createElement('li'), pos = document.createElement('b'), nome = document.createElement('strong'), m = document.createElement('span');
       pos.textContent = p.pos ? `${p.pos}º` : '–'; nome.textContent = p.nome; m.textContent = p.metros ? `${numero.format(p.metros)} m` : '—';
       li.classList.toggle('primeiro', p.pos === 1); li.classList.toggle('novo', !!novo && p.id === id);
@@ -58,6 +59,7 @@ const Jogo = (() => {
   Ranking.aoMudar = atualizarRanking;
 
   function montarSelecao() {
+    el.grade.style.setProperty('--colunas', COLUNAS);
     for (let i = 0; i < VAGAS; i++) {
       const p = PERSONAGENS[i], b = document.createElement('button');
       b.type = 'button'; b.className = p ? 'casa' : 'casa vaga';
@@ -480,7 +482,7 @@ const Jogo = (() => {
 
   // Setas movem o cursor pela grade; Espaço ou Enter confirma.
   function teclaSelecao(e, botao) {
-    const col = 3, lin = VAGAS / col, x = atual % col, y = Math.floor(atual / col);
+    const col = COLUNAS, lin = VAGAS / col, x = atual % col, y = Math.floor(atual / col);
     const alvo = { ArrowLeft: [x + col - 1, y], ArrowRight: [x + 1, y], ArrowUp: [x, y + lin - 1], ArrowDown: [x, y + 1] }[e.code];
     const confirma = e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter';
     if (!alvo && !confirma) return false;

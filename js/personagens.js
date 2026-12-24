@@ -6,9 +6,15 @@
 
 const PERSONAGENS = [
   { id: 'eddy', nome: 'Eddy', lugar: 'Praia do Ariramba', boneco: Eddy },
-  { id: 'leko', nome: 'Leko', lugar: 'Praia do Ariramba', boneco: Leko }
+  { id: 'leko', nome: 'Leko', lugar: 'Praia do Ariramba', boneco: Leko },
+  { id: 'jana', nome: 'Jana', lugar: 'Praia do Ariramba', boneco: Jana },
+  { id: 'gabi', nome: 'Gabi', lugar: 'Praia do Ariramba', boneco: Gabi },
+  { id: 'cesar', nome: 'César', lugar: 'Praia do Ariramba', boneco: Cesar },
+  { id: 'felipe', nome: 'Felipe', lugar: 'Praia do Ariramba', boneco: Felipe },
+  { id: 'caio', nome: 'Caio', lugar: 'Praia do Ariramba', boneco: Caio },
+  { id: 'joel', nome: 'Joel', lugar: 'Praia do Ariramba', boneco: Joel }
 ];
-const VAGAS = 6;            // casas na grade; as que sobram aparecem como "Em breve"
+const VAGAS = 8, COLUNAS = 4;      // casas na grade; as que sobram aparecem como "Em breve"
 
 /* Um recorde por personagem. Hospedado, o recorde vale para todos os jogadores (api/ranking.js);
    aberto direto do arquivo ou sem conexão, vale o que está guardado neste aparelho. */

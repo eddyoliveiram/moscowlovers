@@ -1,7 +1,7 @@
 'use strict';
 /* Esqueleto, animações e desenho comuns a todos os personagens.
    Medidas no "espaço do boneco": 225 de altura, origem no chão sob o corpo,
-   y para baixo. Cada personagem fornece só a aparência (ver eddy.js e leko.js),
+   y para baixo. Cada personagem fornece só a aparência (ver eddy.js, leko.js, jana.js, gabi.js e turma.js),
    então todos correm, saltam e caem com exatamente a mesma física. */
 
 const Boneco = (() => {
@@ -241,6 +241,30 @@ const Boneco = (() => {
     return true;
   }
 
+  // Olhos amendoados com cílios. abre: 1 normal, menor para olhos sorridentes.
+  function olhosCilios(c, est, { traco: linha, pele, iris, abre = 1 }) {
+    const e = est.rosto;
+    if (e === 'tonto') return olhosTontos(c, est, [[202, 203, 1], [226.5, 203, 0.85]], linha);
+    if (e === 'dor') return olhosDor(c, 0, 0.5, linha);
+    const susto = e === 'susto', h = susto ? 1.25 : abre, feliz = e === 'feliz';
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = linha;
+    if (est.piscar || feliz) {
+      c.lineWidth = 2.4; const f = feliz ? -5 : 4;
+      c.beginPath(); c.moveTo(194, 204); c.quadraticCurveTo(201.5, 204 + f, 209, 203.5); c.moveTo(194, 204); c.lineTo(190.6, feliz ? 205.5 : 206);
+      c.moveTo(221, 203.5); c.quadraticCurveTo(226.5, 203.5 + f, 232, 203.5); c.stroke(); return;
+    }
+    for (const [x, w, ri] of [[202, 8, 4.5], [226.6, 6, 3.5]]) {
+      const olho = new Path2D(); olho.moveTo(x - w, 203.5); olho.quadraticCurveTo(x - w * 0.3, 203 - 9.5 * h, x + w, 202.5); olho.quadraticCurveTo(x + w * 0.2, 203 + 7.5 * h, x - w, 203.5);
+      c.fillStyle = '#fdfefe'; c.fill(olho); c.save(); c.clip(olho);
+      const k = susto ? 0.62 : 1;
+      c.fillStyle = iris; c.beginPath(); c.ellipse(x + 1.6, 202.4, ri * k, 5.4 * k, 0, 0, 7); c.fill();
+      c.fillStyle = '#160e0e'; c.beginPath(); c.ellipse(x + 1.8, 202.4, ri * 0.58 * k, 3.4 * k, 0, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 3.2, 200.4, 1.4, 0, 7); c.fill(); c.restore();
+      c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - w - 0.4, 203.6); c.quadraticCurveTo(x - w * 0.3, 202.4 - 9.5 * h, x + w, 202.2); c.stroke();
+    }
+    c.lineWidth = 1.9; c.beginPath(); c.moveTo(194, 203.4); c.lineTo(189.8, 200.6); c.moveTo(195.4, 201.2); c.lineTo(192, 197.6); c.moveTo(232.4, 202); c.lineTo(234.8, 199.6); c.stroke();
+  }
+
   function resolverPerna(q, x, y) {
     const dx = x - q[0], dy = y - q[1];
     let d = Math.hypot(dx, dy) || 0.01, l1 = COXA, l2 = CANELA;
@@ -258,19 +282,21 @@ const Boneco = (() => {
   }
 
   /* ---------- Montagem ----------
-     v: { COR, cabeca, corpo, corpoRetrato, tiras, detalheBermuda, pulso?, manga? } */
+     v: { COR, cabeca, corpo, corpoRetrato, tiras, detalheBermuda, pulso?, manga?,
+          tatuagem?(c, perto), tenis?(c, perto), saia?(c, quadril, joelhos, est), fino? } */
   function criar(v) {
-    const COR = v.COR;
+    const COR = v.COR, f = v.fino ? 0.86 : 1;
 
     function braco(c, ombro, s, e, perto) {
       const cot = vet(ombro, s, 31), pulso = vet(cot, s + e, 26);
       const cor = perto ? COR.pele : COR.pele2, som = perto ? COR.peleSombra : COR.pele2Sombra;
-      membro(c, [ombro, cot, pulso], [11.5, 9.3, 7.4], cor, som, COR.traco);
+      membro(c, [ombro, cot, pulso], [11.5 * f, 9.3 * f, 7.4 * f], cor, som, COR.traco);
       if (perto) { // brilho do ombro
         c.fillStyle = COR.peleLuz; c.beginPath(); c.ellipse(ombro[0] + 2.5, ombro[1] - 1.5, 5, 6.5, 0.3, 0, 7); c.fill();
       }
+      if (v.tatuagem) { c.save(); c.translate(ombro[0], ombro[1]); c.rotate(-s); v.tatuagem(c, perto); c.restore(); }
       c.save();
-      c.translate(pulso[0], pulso[1]); c.rotate(-(s + e));
+      c.translate(pulso[0], pulso[1]); c.rotate(-(s + e)); c.scale(f, f);
       // punho fechado
       c.beginPath(); c.roundRect(-9.5, 1, 20, 18.5, 6.5);
       c.strokeStyle = COR.traco; c.lineWidth = 6; c.stroke(); c.fillStyle = cor; c.fill();
@@ -289,6 +315,7 @@ const Boneco = (() => {
       const cor = perto ? COR.pele : COR.pele2, som = perto ? COR.peleSombra : COR.pele2Sombra;
       c.save(); c.translate(x, y); c.rotate(a);
       c.lineJoin = 'round'; c.lineCap = 'round';
+      if (v.tenis) { v.tenis(c, perto); c.restore(); return; }
       c.beginPath(); c.moveTo(-8, 8.5); c.quadraticCurveTo(-10, 2, -7, -3); c.lineTo(7, -4);
       c.quadraticCurveTo(12, 1, 19, 1.5); c.quadraticCurveTo(27, 2.5, 26, 8.5); c.closePath();
       c.strokeStyle = COR.traco; c.lineWidth = 6; c.stroke(); c.fillStyle = cor; c.fill();
@@ -303,8 +330,9 @@ const Boneco = (() => {
 
     function perna(c, q, x, y, ang, perto) {
       const r = resolverPerna(q, x, y);
-      membro(c, [r.joelho, [x, y]], [10.5, 7.2], perto ? COR.pele : COR.pele2, perto ? COR.peleSombra : COR.pele2Sombra, COR.traco);
+      membro(c, [r.joelho, [x, y]], [10.5 * f, 7.2 * f], perto ? COR.pele : COR.pele2, perto ? COR.peleSombra : COR.pele2Sombra, COR.traco);
       pe(c, x, y, ang, perto);
+      if (v.saia) { membro(c, [q, r.joelho], [17, 13], perto ? COR.vestido : COR.vestidoSombra, COR.vestidoSombra, COR.traco); return r.joelho; }
       // perna da bermuda
       const cor = perto ? COR.bermuda : COR.bermuda2, som = perto ? COR.bermudaSombra : COR.bermuda2Sombra;
       const L = r.l1 + 1;
@@ -318,6 +346,7 @@ const Boneco = (() => {
       c.strokeStyle = som; c.lineWidth = 2; c.beginPath(); c.moveTo(-17, L - 5); c.lineTo(16, L - 5.5); c.stroke();
       v.detalheBermuda(c, L, perto);
       c.restore();
+      return r.joelho;
     }
 
     /* Desenha o personagem com os pés em (x, y) da tela lógica.
@@ -329,8 +358,8 @@ const Boneco = (() => {
       c.lineJoin = 'round';
       const tronco = q => { c.save(); c.translate(p.hx, p.hy); c.rotate(p.inc); q(); c.restore(); };
       tronco(() => braco(c, [27, -49], p.fS - p.inc * -1, p.fE, false));
-      perna(c, [p.hx - 6, p.hy + 1], p.fx, p.fy, p.fa, false);
-      perna(c, [p.hx + 5, p.hy + 2], p.nx, p.ny, p.na, true);
+      const j1 = perna(c, [p.hx - 6, p.hy + 1], p.fx, p.fy, p.fa, false), j2 = perna(c, [p.hx + 5, p.hy + 2], p.nx, p.ny, p.na, true);
+      if (v.saia) v.saia(c, [p.hx, p.hy], [j1, j2], p.inc, est);
       tronco(() => {
         c.save(); c.translate(-184, -300);
         v.corpo(c, est);
@@ -352,5 +381,5 @@ const Boneco = (() => {
     return { K, PASSADA, APOIO, poseCorrida, poseSalto, poseBatida, poseQueda, poseFundo, poseGuarda, poseVitoria, misturarPose, peCorrida, posCabeca, desenhar, retrato };
   }
 
-  return { criar, curva, traco, cheio, membro, olhosTontos, olhosDor, bocaExpressiva };
+  return { criar, curva, traco, cheio, membro, olhosTontos, olhosDor, olhosCilios, bocaExpressiva };
 })();

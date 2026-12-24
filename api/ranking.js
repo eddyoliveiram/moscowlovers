@@ -4,7 +4,7 @@
    POST /api/ranking {"id","metros"}      -> grava só se for maior e devolve o ranking atualizado
    O endereço e a senha do banco vêm das variáveis criadas pela Vercel ao conectar o Upstash. */
 
-const IDS = ['eddy', 'leko'];   // ao criar um personagem, inclua aqui o mesmo id de js/personagens.js
+const IDS = ['eddy', 'leko', 'jana', 'gabi', 'cesar', 'felipe', 'caio', 'joel'];   // ao criar um personagem, inclua aqui o mesmo id de js/personagens.js
 const MAXIMO = 50000;           // mais de duas horas de corrida sem errar; acima disso é recusado
 const CHAVE = 'ariramba:ranking';
 

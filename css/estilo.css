@@ -80,7 +80,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 /* ---------- Seleção de personagem ---------- */
 #selecao {
   --luta: Impact, Haettenschweiler, "Arial Narrow Bold", "Roboto Condensed", system-ui, sans-serif;
-  --casa: min(21vh, 11vw, 170px);
+  --casa: min(24vh, 8.5vw, 150px);
   position: absolute; inset: 0; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) / 1.15fr auto 1fr; column-gap: min(3.4vw, 56px); overflow: hidden; cursor: default;
   padding: var(--t) max(var(--d), 3vw) max(10px, env(safe-area-inset-bottom)) var(--e);
   background: linear-gradient(100deg, rgba(120, 24, 28, .3) 34%, rgba(10, 32, 58, .9) 34.2%, rgba(10, 32, 58, .8));
@@ -103,7 +103,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .ficha strong { display: block; font: italic 400 clamp(28px, 9.5vh, 76px)/1 var(--luta); text-transform: uppercase; color: #fff; letter-spacing: .02em; }
 .ficha span { font-weight: 700; }
 .centro { align-self: center; display: grid; gap: min(3.4vh, 26px); }
-#grade { display: grid; grid-template-columns: repeat(3, var(--casa)); gap: min(1.3vh, 10px); }
+#grade { display: grid; grid-template-columns: repeat(var(--colunas, 4), var(--casa)); gap: min(1.3vh, 10px); }
 .casa {
   position: relative; width: var(--casa); height: var(--casa); padding: 0; border: 3px solid #e9d5a0; border-radius: 4px; cursor: pointer;
   background: linear-gradient(#7fd0dc, #2f8796); color: #6f8aa5; font: italic 400 calc(var(--casa) * .55)/1 var(--luta);
@@ -126,7 +126,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .placa-recordes { align-self: center; min-width: 0; }
 .placa-recordes h2 { font: italic 400 clamp(20px, 6vh, 44px)/1.2 var(--luta); text-transform: uppercase; letter-spacing: .03em; color: var(--ouro); }
 #selecao ol, #fim ol { list-style: none; padding: 0; }
-#recordes li { display: flex; align-items: baseline; gap: .45em; padding: .34em 0; border-top: 2px solid rgba(255, 243, 207, .22); font-size: clamp(15px, min(5vh, 2.35vw), 32px); font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#recordes li { display: flex; align-items: baseline; gap: .45em; padding: .2em 0; border-top: 2px solid rgba(255, 243, 207, .22); font-size: clamp(13px, min(4.1vh, 2.35vw), 28px); font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #recordes b { min-width: 1.3em; font: italic 400 1em/1 var(--luta); color: #ffb454; }
 #recordes strong { font: italic 400 1.05em/1 var(--luta); text-transform: uppercase; }
 #recordes span { margin-left: auto; }
@@ -154,5 +154,5 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 #trocar { position: absolute; top: var(--t); left: var(--e); min-height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: rgba(74, 36, 22, .78); color: var(--creme); font: 800 16px "Trebuchet MS", "Segoe UI", system-ui, sans-serif; cursor: pointer; }
 #trocar:hover { background: var(--escuro); }
 
-@media (max-height: 430px) { #fim { top: max(17%, 58px); } #trocar { min-height: 40px; padding: 0 14px; font-size: 14px; } #fim span { margin-top: .35em; } #recordes li { padding: .2em 0; } }
+@media (max-height: 430px) { #fim { top: max(17%, 58px); } #trocar { min-height: 40px; padding: 0 14px; font-size: 14px; } #fim span { margin-top: .35em; } #recordes li { padding: .1em 0; } }
 @media (prefers-reduced-motion: reduce) { #dica, #girar svg, .clarao, .casa.atual::before { animation: none !important; } }
