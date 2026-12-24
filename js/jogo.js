@@ -90,7 +90,7 @@ const Jogo = (() => {
     if (j.estado !== 'fim' && j.estado !== 'selecao') return;
     Object.assign(j, { estado: 'selecao', dist: 0, y: 0, noAr: false, tEstado: 0, fim: null, cortina: 0, tremor: 0 });
     particulas = []; festa = []; guaras = null; transicao = null; poseAtual = null;
-    novaPista(); Som.clima(false);
+    Clima.sortear(); novaPista(); Som.clima(false);
     el.fim.hidden = el.trocar.hidden = el.placar.hidden = el.dica.hidden = true;
     el.selecao.className = ''; el.selecao.hidden = false;
     atualizarRanking(); Ranking.sincronizar();
@@ -140,6 +140,7 @@ const Jogo = (() => {
   }
 
   function comecar(reinicio) {
+    if (reinicio) Clima.sortear();      // a primeira corrida mantém a paisagem vista na seleção
     novaPista();
     Object.assign(j, { estado: 'entrada', dist: 0, y: 0, noAr: true, tSalto: 0, y0: 0, tEstado: 0, distFase: 0, ultimoPasso: 0,
       metros: 0, fim: null, tPouso: 9, cortina: reinicio ? 1 : 0, tremor: 0 });

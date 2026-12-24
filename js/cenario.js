@@ -53,7 +53,7 @@ const Cenario = (() => {
   /* veu: camada clara que afasta visualmente os objetos do fundo.
      luzes: o que se acende na versão noturna da peça. */
   let tomNoite = null;
-  function peca(nome, w, h, ax, ay, pintar, { veu = 0, luzes } = {}) {
+  function peca(nome, w, h, ax, ay, pintar, { veu = 0, luzes, aceso = 0 } = {}) {
     const [t, c] = folhaDe(w, h);
     c.scale(nitidez, nitidez); c.translate(ax, ay);
     c.lineJoin = c.lineCap = 'round';
@@ -70,6 +70,7 @@ const Cenario = (() => {
     n.globalCompositeOperation = 'multiply'; n.fillStyle = tomNoite; n.fillRect(0, 0, e.width, e.height);
     n.globalCompositeOperation = 'destination-in'; n.drawImage(t, 0, 0);
     n.globalCompositeOperation = 'source-over';
+    if (aceso) { n.globalAlpha = aceso; n.drawImage(t, 0, 0); n.globalAlpha = 1; }   // iluminada: escurece menos
     if (luzes) { n.scale(nitidez, nitidez); n.translate(ax, ay); luzes(n); }
     n.getImageData(0, 0, 1, 1);
     p.n = e; fixar(nome, p, 'n');
@@ -364,7 +365,7 @@ const Cenario = (() => {
       };
       letra('PRAIA DO', -21, 26, 122); letra('ARIRAMBA', 24, 37, 170);
       c.restore();
-    });
+    }, { aceso: 0.6 });
   }
 
   function pecaNuvem(nome, w, r, tons = ['#bcdcea', '#dceff4', '#fbfdf8']) {

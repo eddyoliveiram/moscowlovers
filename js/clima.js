@@ -1,7 +1,7 @@
 'use strict';
 /* Hora do dia e tempo conforme a distância. Só números: recebe metros e devolve
    intensidades de 0 a 1. O ciclo se repete, então a corrida nunca fica parada
-   em uma única paisagem.
+   em uma única paisagem. O ponto de partida é sorteado (veja INICIOS).
 
       0 m  dia
     400 m  começa a entardecer
@@ -40,11 +40,16 @@ const Clima = (() => {
     return u >= 0 && u < 2 ? { id, u, x: 0.3 + r() * 0.62, r } : null;
   }
 
-  // Só para ver uma fase sem correr até lá: index.html?cenario=2500 (não muda o placar).
-  let adianto = 0;
-  if (typeof location !== 'undefined') {
-    const v = Number(new URLSearchParams(location.search).get('cenario'));
-    if (v > 0 && v < 1e6) adianto = v;
+  /* Cada corrida começa em um ponto sorteado do ciclo e segue dali; o placar sempre parte do zero.
+     Para ver uma fase específica: index.html?cenario=2500 (vale para todas as corridas). */
+  const INICIOS = [0, 500, 850, 1480, 2400, 2640, 3180];   // dia, entardecer, noite, amanhecer, céu fechando, chuva, arco-íris
+  const pedido = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('cenario');
+  const fixo = pedido && Number(pedido) >= 0 && Number(pedido) < 1e6 ? Number(pedido) : null;
+  let adianto = fixo || 0;
+  function sortear() {
+    if (fixo !== null) return;
+    const l = INICIOS.filter(m => m !== adianto);          // nunca repete a paisagem da corrida anterior
+    adianto = l[Math.floor(Math.random() * l.length)];
   }
-  return { CICLO, em, raio, adianto };
+  return { CICLO, INICIOS, em, raio, sortear, get adianto() { return adianto; } };
 })();
