@@ -189,6 +189,17 @@ function criarMotorSom(ctx) {
     mortal(t) { // sopro girando e uma subidinha
       chiado(t, 0.42, 'bandpass', 500, 1.1, 0.42, fx, 0.05, 3000); tom(t, 0.24, 'triangle', 430, 1020, 0.28, fx, 0.01); tom(t + 0.1, 0.24, 'sine', 640, 1520, 0.12, fx, 0.02);
     },
+    coco(t) { // goles e brilho subindo
+      [0, 0.08, 0.16].forEach((q, i) => tom(t + q, 0.08, 'sine', 300 + i * 70, 620 + i * 120, 0.34, fx, 0.005));
+      [784, 988, 1175, 1568].forEach((f, i) => tom(t + 0.22 + i * 0.055, 0.2, 'triangle', f, f, 0.2, fx, 0.004));
+    },
+    acai(t) { // desce macio, em câmera lenta
+      [784, 622, 523, 392].forEach((f, i) => tom(t + i * 0.12, 0.36, 'sine', f, f * 0.94, 0.14, fx, 0.02)); tom(t, 0.7, 'triangle', 196, 98, 0.13, fx, 0.04);
+    },
+    quebra(t) {
+      chiado(t, 0.2, 'bandpass', 1300, 0.7, 0.75, fx, 0.001, 420); tom(t, 0.18, 'square', 190, 60, 0.22, fx, 0.002); [0.04, 0.09, 0.15].forEach(q => chiado(t + q, 0.05, 'highpass', 2600, 0.8, 0.26, fx));
+    },
+    acabou(t) { tom(t, 0.16, 'triangle', 620, 420, 0.2, fx, 0.01); tom(t + 0.12, 0.22, 'triangle', 420, 300, 0.18, fx, 0.01); },
     pouso(t) {
       tom(t, 0.13, 'sine', 135, 52, 0.6, fx); chiado(t, 0.17, 'lowpass', 1500, 0.6, 0.55, fx, 0.004, 380);
     },

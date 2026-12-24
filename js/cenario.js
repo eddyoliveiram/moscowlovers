@@ -576,7 +576,7 @@ const Cenario = (() => {
     }, { veu: 0.2 });
     // perigos escurecem bem menos que o fundo, para continuarem legíveis
     tomNoite = '#b4bce4'; pecasObstaculos();
-    tomNoite = null; pecaAreia(r); pecasDoTempo(r);
+    tomNoite = null; pecaAreia(r); pecasDoTempo(r); pecasItens();
   }
 
   function pecasDoTempo(r) {
@@ -1072,9 +1072,45 @@ const Cenario = (() => {
       for (const [x, s] of [[mundo(b.x0), -1], [mundo(b.x1), 1]]) { c.beginPath(); c.moveTo(x + s * 4, y); c.lineTo(x - s * 3, y); c.lineTo(x - s * 1, y + 13); c.lineTo(x + s * 4, y + 24); c.fill(); }
     }
     sauvas(c, pi, d, ex, t);
-    for (const p of pi.perigos) if (p.tipo === 'inseto') { const x = mundo(p.x); if (x > -60 && x < W + 60) inimigo(c, p, x, G - p.nivel, t); }
+    for (const p of pi.perigos) if (p.tipo !== 'inseto' && p.morto !== undefined) continue;     // quebrado
+      else if (p.tipo === 'inseto') { const x = mundo(p.x); if (x > -60 && x < W + 60) inimigo(c, p, x, G - p.nivel, t); }
       else if (p.tipo !== 'buraco') por(c, p.tipo + p.variante % 3, mundo(p.x), G - p.nivel);
   }
 
-  return { preparar, medidas, fundo, pista, frente, ave, acaso, get pecas() { return pecas; } };
+  // Água de coco e açaí: flutuam com um halo para chamar a atenção em qualquer luz.
+  function itens(c, pi, d, ex, t) {
+    for (const i of pi.itens) {
+      const x = ex + i.x - d; if (i.pego || x < -70 || x > W + 70) continue;
+      const y = G - i.y + 5 * Math.sin(t * 3.2 + i.x), q = 1 + 0.06 * Math.sin(t * 5 + i.x);
+      clarao(c, x, y, 58 * q, i.tipo === 'coco' ? '255,250,190' : '226,170,255', 0.85);
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath();
+      for (let k = 0; k < 8; k++) { const a = t * 0.8 + k * TAU / 8, r0 = 36 * q, r1 = r0 + (k % 2 ? 5 : 9); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); } c.stroke();
+      por(c, i.tipo, x, y, 1, 0.09 * Math.sin(t * 2.3 + i.x));
+    }
+  }
+  function pecasItens() {
+    peca('coco', 80, 90, 40, 52, c => {
+      c.strokeStyle = TR; c.lineWidth = 3.4;
+      // canudo e guarda-solzinho
+      c.lineWidth = 7.4; c.beginPath(); c.moveTo(6, -14); c.lineTo(14, -38); c.lineTo(23, -41); c.stroke(); c.strokeStyle = '#ff5f57'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#fff'; c.setLineDash([3, 5]); c.lineCap = 'butt'; c.stroke(); c.setLineDash([]); c.lineCap = 'round';
+      c.strokeStyle = TR; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -14); c.lineTo(-15, -38); c.stroke();
+      c.fillStyle = '#ffd34d'; c.beginPath(); c.moveTo(-32, -28); c.quadraticCurveTo(-24, -47, -17, -44); c.quadraticCurveTo(-4, -44, 1, -36); c.quadraticCurveTo(-16, -38, -32, -28); c.fill(); c.lineWidth = 2.6; c.stroke();
+      // coco verde com a tampa cortada
+      c.beginPath(); c.moveTo(-23, -12); c.bezierCurveTo(-36, 8, -20, 32, 0, 32); c.bezierCurveTo(20, 32, 36, 8, 23, -12); c.closePath(); c.fillStyle = '#5fae3a'; c.fill(); c.save(); c.clip();
+      c.fillStyle = '#3f8429'; c.beginPath(); c.ellipse(20, 16, 14, 26, -0.4, 0, TAU); c.fill(); c.fillStyle = '#9bdc62'; c.beginPath(); c.ellipse(-16, 4, 5, 12, 0.3, 0, TAU); c.fill(); c.restore(); c.lineWidth = 3.4; c.stroke();
+      c.fillStyle = '#fffdf2'; c.beginPath(); c.ellipse(0, -12, 23, 7.4, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#cdeff2'; c.beginPath(); c.ellipse(0, -11.4, 14, 3.8, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#ff5f57'; c.lineWidth = 4; c.beginPath(); c.moveTo(5.6, -12); c.lineTo(8, -20); c.stroke();
+    });
+    peca('acai', 84, 76, 42, 40, c => {
+      c.strokeStyle = TR; c.lineWidth = 3.4;
+      c.fillStyle = '#4a1a5c'; c.beginPath(); c.moveTo(-30, -6); c.quadraticCurveTo(-20, -27, 0, -26); c.quadraticCurveTo(20, -27, 30, -6); c.fill(); c.stroke();
+      c.fillStyle = '#7a3592'; c.beginPath(); c.ellipse(-8, -16, 12, 5, -0.3, 0, TAU); c.fill();
+      for (const [x, y] of [[-13, -20], [1, -25], [14, -19]]) { c.fillStyle = '#ffe9a0'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 7, 5, 0.2, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#d9a94a'; c.beginPath(); c.arc(x, y, 1.4, 0, TAU); c.fill(); }
+      c.fillStyle = '#e0a650'; for (const [x, y] of [[-21, -11], [-3, -14], [7, -12], [21, -10], [-12, -9]]) { c.beginPath(); c.arc(x, y, 2.3, 0, TAU); c.fill(); }
+      // cuia
+      c.lineWidth = 3.4; c.fillStyle = '#8a4a26'; c.beginPath(); c.moveTo(-34, -7); c.quadraticCurveTo(-30, 26, 0, 27); c.quadraticCurveTo(30, 26, 34, -7); c.closePath(); c.fill(); c.save(); c.clip(); c.fillStyle = '#5f2f18'; c.beginPath(); c.ellipse(22, 14, 16, 20, 0, 0, TAU); c.fill(); c.strokeStyle = '#e9b76a'; c.lineWidth = 2.2; c.beginPath(); for (let x = -36; x < 36; x += 9) { c.moveTo(x, 6); c.lineTo(x + 4.5, 0.5); c.lineTo(x + 9, 6); } c.stroke(); c.restore(); c.stroke();
+    });
+  }
+
+  return { itens, preparar, medidas, fundo, pista, frente, ave, acaso, get pecas() { return pecas; } };
 })();

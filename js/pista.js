@@ -7,6 +7,10 @@ const CFG = Object.freeze({
   UN_POR_M: 50,           // unidades por metro
   SALTO_ALTURA: 160,
   SALTO_TEMPO: 0.8,
+  COCO_VEL: 1.35,         // água de coco: velocidade multiplicada
+  COCO_TEMPO: 5,          // segundos
+  ACAI_RITMO: 0.7,        // açaí: câmera lenta (salto e corrida juntos, então as distâncias não mudam)
+  ACAI_TEMPO: 5,
   MORTAL_ALTURA: 90,      // quanto o segundo salto sobe a partir de onde Eddy está
   MORTAL_GIRO: 0.52,      // duração da volta completa, em segundos
   DIST_MIN: 455,          // entre centros de perigos
@@ -59,6 +63,9 @@ class Pista {
   constructor(semente, largada = CFG.LARGADA) {
     this.sorteio = criarSorteio(semente);
     this.perigos = [];
+    this.itens = [];
+    this.sorteioItens = criarSorteio(semente ^ 0x5bd1e995);   // à parte, para não mexer nos perigos
+    this.proximoItem = 3 + Math.floor(this.sorteioItens() * 4);
     this.rampas = [];
     this.nivel = 0;
     this.ultimoX = null;
@@ -109,7 +116,23 @@ class Pista {
     p.x0 = x - p.w / 2;
     p.x1 = x + p.w / 2;
     this.perigos.push(p);
+    if (p.indice === this.proximoItem) this.porItem(p);
     this.ultimoX = x;
+  }
+
+  /* Itens a cada 7 a 11 perigos: no meio do trecho livre, pegos só de correr,
+     ou no alto de um obstáculo, pegos por quem salta sobre ele. */
+  porItem(p) {
+    const r = this.sorteioItens, tipo = r() < 0.6 ? 'coco' : 'acai', alto = r() < 0.5;
+    const x = alto ? p.x : (this.ultimoX + p.x) / 2;
+    this.itens.push({ tipo, x, y: this.altura(x) + (alto ? 218 : 62), pego: false });
+    this.proximoItem += 7 + Math.floor(r() * 5);
+  }
+
+  /* Item tocado pelo corpo de Eddy, com o centro em x e os pés na altura y. */
+  itemEm(x, y) {
+    for (const i of this.itens) if (!i.pego && Math.abs(i.x - x) < 40 && i.y > y - 16 && i.y < y + CFG.ALTURA_EDDY + 14) return i;
+    return null;
   }
 
   garantir(ate) {
@@ -118,6 +141,7 @@ class Pista {
 
   esquecer(antesDe) {
     while (this.perigos.length && this.perigos[0].x1 < antesDe) this.perigos.shift();
+    while (this.itens.length && this.itens[0].x < antesDe - 60) this.itens.shift();
     while (this.rampas.length > 1 && this.rampas[1].x0 < antesDe) this.rampas.shift();
   }
 

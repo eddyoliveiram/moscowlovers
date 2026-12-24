@@ -19,6 +19,7 @@ const Jogo = (() => {
     estado: 'selecao',      // selecao | escolhido | espera | entrada | correndo | fim
     pista: null, dist: 0, y: 0, noAr: false, tSalto: 0, y0: 0,
     tEstado: 0, distFase: 0, ultimoPasso: 0, metros: 0, fim: null, tPouso: 9, relogio: 0, cortina: 0, tremor: 0,
+    fator: 1, ritmo: 1, efeito: null, tEfeito: 0,      // velocidade, câmera lenta e item em ação: 'coco' ou 'acai'
     mortal: false, tMortal: 9      // segundo salto já usado neste voo e tempo desde que começou
   };
   let atual = 0, boneco = PERSONAGENS[0].boneco;    // casa sob o cursor e personagem em jogo
@@ -146,11 +147,50 @@ const Jogo = (() => {
     if (reinicio) Clima.sortear();      // a primeira corrida mantém a paisagem vista na seleção
     novaPista();
     Object.assign(j, { estado: 'entrada', dist: 0, y: 0, noAr: true, tSalto: 0, y0: 0, tEstado: 0, distFase: 0, ultimoPasso: 0,
-      metros: 0, fim: null, tPouso: 9, cortina: reinicio ? 1 : 0, tremor: 0, mortal: false, tMortal: 9 });
+      metros: 0, fim: null, tPouso: 9, cortina: reinicio ? 1 : 0, tremor: 0, mortal: false, tMortal: 9, fator: 1, ritmo: 1, efeito: null, tEfeito: 0 });
     particulas = []; festa = []; guaras = null; transicao = null; poseAtual = null;
     el.dica.hidden = true; el.fim.hidden = true; el.trocar.hidden = true; el.placar.hidden = false;
     escreverPlacar(); el.placar.className = '';
     Som.clima(false); Som.tocar('pulo');
+  }
+
+  /* ---------- Itens ---------- */
+  // Conta o tempo do item e leva velocidade e ritmo ao valor certo aos poucos. Devolve o dt da simulação.
+  function aplicarEfeito(dt) {
+    if (j.efeito && (j.tEfeito -= dt) <= 0) { Som.tocar('acabou'); j.efeito = null; }
+    const chega = (v, alvo, passo) => v < alvo ? Math.min(alvo, v + passo) : Math.max(alvo, v - passo);
+    j.fator = chega(j.fator, j.efeito === 'coco' ? CFG.COCO_VEL : 1, 0.9 * dt);
+    j.ritmo = chega(j.ritmo, j.efeito === 'acai' ? CFG.ACAI_RITMO : 1, 0.8 * dt);
+    return dt * j.ritmo;
+  }
+  function pegar(item) {
+    item.pego = true; j.efeito = item.tipo; j.tEfeito = item.tipo === 'coco' ? CFG.COCO_TEMPO : CFG.ACAI_TEMPO;
+    const cores = item.tipo === 'coco' ? ['#f4fff0', '#8fdc5a', '#c9f4ff'] : ['#6b2a80', '#a95cc2', '#ffd36b'];
+    for (let i = 0; i < 22; i++) { const a = Math.random() * 6.3, s = 60 + Math.random() * 190;
+      particulas.push({ x: item.x, y: item.y, vx: Math.cos(a) * s + 170, vy: Math.sin(a) * s + 60, r: 2.4 + Math.random() * 3.4, t: 0, vida: 0.4 + Math.random() * 0.35, cor: cores[i % 3], g: 420, cresce: -3 }); }
+    Som.tocar(item.tipo);
+  }
+  // Com a energia do coco, o primeiro obstáculo se desfaz e a energia acaba ali.
+  function quebrar(p) {
+    p.morto = j.relogio; j.efeito = null; j.tremor = 0.5; Som.tocar('quebra');
+    const cores = p.tipo === 'pedra' ? ['#8f8a86', '#5f5a58', '#c4bdb6'] : p.tipo === 'inseto' ? ['#a6e04a', '#5fa52c', '#e8ff9a'] : ['#c98145', '#8f4f28', '#f0c080'];
+    for (let i = 0; i < 34; i++) particulas.push({ x: p.x + (Math.random() - 0.5) * p.w, y: p.nivel + Math.random() * p.h, vx: 120 + Math.random() * 420, vy: 60 + Math.random() * 330, r: 3 + Math.random() * 6, t: 0, vida: 0.5 + Math.random() * 0.4, cor: cores[i % 3], g: 900, cresce: -4 });
+  }
+
+  // Aura e riscos em volta do personagem; piscam no último segundo.
+  function desenharEfeito(x, y, t) {
+    if (!j.efeito || j.estado !== 'correndo') return;
+    const coco = j.efeito === 'coco', fim = j.tEfeito < 1 ? 0.35 + 0.65 * Math.abs(Math.cos(j.tEfeito * 12)) : 1, cy = y - 72;
+    const g = c.createRadialGradient(x, cy, 20, x, cy, 104), cor = coco ? '190,255,150' : '190,110,230';
+    g.addColorStop(0, `rgba(${cor},${0.62 * fim})`); g.addColorStop(0.55, `rgba(${cor},${0.3 * fim})`); g.addColorStop(1, `rgba(${cor},0)`);
+    c.fillStyle = g; c.fillRect(x - 104, cy - 104, 208, 208);
+    c.lineCap = 'round';
+    if (coco) for (let i = 0; i < 7; i++) { // vento passando
+      const u = (t * 2.6 + i * 0.377) % 1, yy = y - 18 - i * 19, l = 34 + 22 * (i % 3);
+      c.strokeStyle = `rgba(255,255,255,${0.8 * Math.sin(u * Math.PI) * fim})`; c.lineWidth = 3.4 - (i % 2); c.beginPath(); c.moveTo(x - 24 - u * 110, yy); c.lineTo(x - 24 - u * 110 - l, yy); c.stroke();
+    } else for (let i = 0; i < 6; i++) { // bolhas preguiçosas
+      const u = (t * 0.45 + i / 6) % 1; c.strokeStyle = `rgba(240,205,255,${0.85 * Math.sin(u * Math.PI) * fim})`; c.lineWidth = 2.2; c.beginPath(); c.arc(x + 58 * Math.sin(i * 2.4 + u * 2), y - 10 - u * 150, 4 + (i % 3) * 2.4, 0, 7); c.stroke();
+    }
   }
 
   // Impulso no ar: um trecho da mesma parábola do salto, então a gravidade não muda.
@@ -217,6 +257,7 @@ const Jogo = (() => {
 
   // Um passo fixo de simulação.
   function passo(dt) {
+    if (j.estado === 'correndo') dt = aplicarEfeito(dt);
     j.tEstado += dt; j.tPouso += dt; j.tMortal += dt;
     if (j.estado === 'escolhido') { if (j.tEstado > 1.15) irParaPista(); }
     else if (j.estado === 'entrada') {
@@ -224,7 +265,7 @@ const Jogo = (() => {
       if (j.tSalto >= CFG.SALTO_TEMPO) { j.estado = 'correndo'; j.tEstado = 0; aterrissar(); }
     } else if (j.estado === 'correndo') {
       const p = j.pista;
-      j.dist += CFG.VEL * dt;
+      j.dist += CFG.VEL * j.fator * dt;
       const chao = p.altura(j.dist), buraco = p.buracoEm(j.dist);
       if (j.noAr) {
         j.tSalto += dt; j.y = j.y0 + arcoSalto(j.tSalto);
@@ -239,8 +280,10 @@ const Jogo = (() => {
         if (n !== j.ultimoPasso) { j.ultimoPasso = n; Som.tocar('passo'); poeira(j.dist + 16, j.y, 3, 0.6); }
       }
       fecharMetros();
+      const item = p.itemEm(j.dist, j.y); if (item) pegar(item);
       const bateu = p.colisao(j.dist, j.y);
       if (bateu && j.noAr && j.tSalto > CFG.SALTO_TEMPO / 2 && p.pisou(bateu, j.y)) esmagar(bateu);
+      else if (bateu && j.efeito === 'coco') quebrar(bateu);
       else if (bateu) return terminar('batida', bateu);
     } else if (j.estado === 'fim') {
       const f = j.fim, t = j.tEstado;
@@ -323,15 +366,15 @@ const Jogo = (() => {
 
   /* ---------- Desenho ---------- */
   function desenhar(resto) {
-    const avanca = j.estado === 'correndo' && !pausado() ? resto : 0;    // suaviza entre passos fixos
-    const d = j.dist + CFG.VEL * avanca, t = j.relogio;
+    const avanca = j.estado === 'correndo' && !pausado() ? resto * j.ritmo : 0;    // suaviza entre passos fixos
+    const d = j.dist + CFG.VEL * j.fator * avanca, t = j.relogio;
     c.setTransform(v.k, 0, 0, v.k, 0, 0);
     if (j.tremor > 0) { const s = j.tremor * 7; const z = 1 + 0.024 * j.tremor;  // aproxima um pouco para o tremor não revelar as bordas
       c.translate(v.W / 2 + Math.sin(t * 95) * s * 0.6, v.H / 2 + Math.cos(t * 80) * s); c.scale(z, z); c.translate(-v.W / 2, -v.H / 2); }
     clima = Clima.em(d / CFG.UN_POR_M + Clima.adianto);
     Cenario.fundo(c, t, d, clima);
     desenharFesta();
-    Cenario.pista(c, j.pista, d, v.ex, t);
+    Cenario.pista(c, j.pista, d, v.ex, t); Cenario.itens(c, j.pista, d, v.ex, t);
 
     if (emPartida() || j.estado === 'fim') {
       let x = v.ex, alt = j.y, chao = j.pista.altura(d);
@@ -354,6 +397,7 @@ const Jogo = (() => {
         const h = Math.max(0, alt - chao), s = Math.max(0.45, 1 - h / 330);
         c.fillStyle = `rgba(74,34,18,${0.34 * s})`; c.beginPath(); c.ellipse(x, v.G - chao + 5, 42 * s, 5.5 * s, 0, 0, 7); c.fill();
       }
+      desenharEfeito(x, py, t);
       desenharParticulas(d);
       const [p, rosto] = calcularPose(d);
       poseAtual = p;
