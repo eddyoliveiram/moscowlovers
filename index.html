@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#4fb0dc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Corrida na Praia do Ariramba</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2343a3a9'/%3E%3Ccircle cx='22' cy='10' r='5' fill='%23ffe08a'/%3E%3Cpath d='M0 22q8-5 16 0t16 0v10H0z' fill='%23f3d18c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main id="jogo">
+  <canvas id="tela" role="img" aria-label="Corrida pela Praia do Ariramba"></canvas>
+
+  <div id="placar" hidden><span>0 m</span></div>
+  <p id="dica" role="status" hidden></p>
+  <div id="fim" role="status" hidden>
+    <em id="fim-selo" hidden>Novo recorde!</em>
+    <strong id="fim-texto"></strong>
+    <ol id="fim-ranking" aria-label="Ranking dos personagens"></ol>
+    <span class="so-mouse">Clique ou aperte Espaço para correr de novo</span>
+    <span class="so-toque">Toque para correr de novo</span>
+  </div>
+  <div id="contagem" aria-hidden="true" hidden></div>
+
+  <button id="trocar" type="button" hidden>Trocar personagem</button>
+
+  <section id="selecao" aria-labelledby="sel-titulo" hidden>
+    <h1 id="sel-titulo">Escolha seu personagem</h1>
+    <div class="palco">
+      <canvas id="lutador" aria-hidden="true"></canvas>
+      <b class="misterio" aria-hidden="true">?</b>
+      <p class="ficha" aria-live="polite"><strong id="sel-nome"></strong><span id="sel-lugar"></span></p>
+    </div>
+    <div class="centro">
+      <div id="grade" role="group" aria-label="Personagens"></div>
+      <button id="confirmar" type="button">Escolher</button>
+    </div>
+    <div class="placa-recordes">
+      <h2>Ranking</h2>
+      <ol id="recordes" aria-label="Ranking dos personagens"></ol>
+      <p id="rec-nota" role="status"></p>
+    </div>
+    <i class="clarao" aria-hidden="true"></i>
+  </section>
+
+  <button id="btn-som" type="button" aria-label="Abrir ajustes de som" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.2v5.6h3.7l5.3 4.4V4.8L7.2 9.2z" fill="currentColor"/>
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="ondas" d="M15.8 9a4.2 4.2 0 0 1 0 6M18.4 6.4a8 8 0 0 1 0 11.2"/><path class="corte" d="m16 9.5 5 5m0-5-5 5"/></g></svg>
+  </button>
+
+  <div id="painel" role="dialog" aria-modal="true" aria-labelledby="painel-titulo" hidden>
+    <div class="quadro">
+      <h2 id="painel-titulo">Som</h2>
+      <div class="linha"><label for="vol-musica">Música</label><input id="vol-musica" type="range" min="0" max="100" step="5"><output id="val-musica" for="vol-musica"></output></div>
+      <div class="linha"><label for="vol-passos">Passos</label><input id="vol-passos" type="range" min="0" max="100" step="5"><output id="val-passos" for="vol-passos"></output></div>
+      <div class="linha"><label for="vol-efeitos">Efeitos</label><input id="vol-efeitos" type="range" min="0" max="100" step="5"><output id="val-efeitos" for="vol-efeitos"></output></div>
+      <div class="rodape">
+        <label class="chave"><input id="mudo" type="checkbox" role="switch"><i></i>Silenciar tudo</label>
+        <button id="fechar" type="button">Voltar ao jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="girar" role="alert" hidden>
+    <svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="16" width="44" height="80" rx="8"/><path d="M54 87h12"/></svg>
+    <strong>Gire o aparelho</strong>
+    <span>O jogo funciona na horizontal.</span>
+  </div>
+  <noscript>Ative o JavaScript para jogar.</noscript>
+</main>
+<script src="js/pista.js"></script>
+<script src="js/boneco.js"></script>
+<script src="js/eddy.js"></script>
+<script src="js/leko.js"></script>
+<script src="js/personagens.js"></script>
+<script src="js/clima.js"></script>
+<script src="js/cenario.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>
